@@ -817,6 +817,15 @@ namespace Frens
 
         // reset settings to default in case SD card could not be mounted
         resetsettings();
+
+#if defined(BOOT_FROM_FLASH_ROM)
+        printf("BOOT_FROM_FLASH_ROM is defined. ROM will be loaded from flash. Skipping SD card initialization and operations.\n");
+        // If booting from a pre-existing flash ROM, consider the base system 'ok' for further initialization.
+        // Settings will use defaults from resetsettings().
+        // selectedRom parameter is not populated from ROMINFOFILE in this path.
+        ok = true;
+#else
+        // Standard SD Card operations
         if (initSDCard())
         {
             ok = true;
@@ -826,15 +835,22 @@ namespace Frens
             // The watchdog timer is used to detect if the reboot was caused by the menu.
             // Use watchdog_enable_caused_reboot in stead of watchdog_caused_reboot because
             // when reset is pressed while in game, the watchdog will also be triggered.
-#if defined(BOOT_FROM_FLASH_ROM) && defined(STATIC_ROM_IN_FLASH)
-            printf("BOOT_FROM_FLASH_ROM & STATIC_ROM_IN_FLASH: Skipping SD card flashrom check.\n");
-#else
+
+            // If BOOT_FROM_FLASH_ROM is not defined (which is the case in this #else block),
+            // the original inner conditional logic for skipping flashrom simplifies.
+            // The original check was: #if defined(BOOT_FROM_FLASH_ROM) && defined(STATIC_ROM_IN_FLASH)
+            // This would be false here, so we always take its 'else' branch.
             if (watchdog_enable_caused_reboot())
             {
                 flashrom(selectedRom, swapbytes);
             }
-#endif
         }
+        else
+        {
+            // initSDCard() failed. 'ok' remains false.
+            // ErrorMessage should have been set by initSDCard().
+        }
+#endif
         usingFramebuffer = useFrameBuffer;
         if (usingFramebuffer)
         {
