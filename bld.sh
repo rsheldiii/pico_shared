@@ -13,7 +13,7 @@ APP=${PROJECT}
 function usage() {
 	echo "Build script for the ${PROJECT} project"
 	echo  ""
-	echo "Usage: $0 [-d] [-2 | -r] [-w] [-t path to toolchain] [ -p nprocessors] [-c <hwconfig>]"
+	echo "Usage: $0 [-d] [-2 | -r] [-w] [-t path to toolchain] [ -p nprocessors] [-c <hwconfig>] [-b <board>]"
 	echo "Options:"
 	echo "  -d: build in DEBUG configuration"
 	echo "  -2: build for Pico 2 board (RP2350)"
@@ -29,7 +29,9 @@ function usage() {
 	echo "     3: Adafruit Feather RP2040 DVI"
 	echo "     4: Waveshare RP2040-PiZero"
 	echo "     5: Adafruit Metro RP2350"
+	echo "     6: NES earrings (RP2354A; pair with -2 -b earrings_rp2354)"
 	echo "     hwconfig 3 and 4 are RP2040-based boards with no wifi, so -2 -r and -w are not allowed"
+	echo "  -b <board>: override PICO_BOARD with a custom board name (e.g. earrings_rp2354)"
 	echo "  -h: display this help"
 	echo ""
 	echo "To install the RISC-V toolchain:"
@@ -72,7 +74,8 @@ TOOLCHAIN_PATH=
 picoarmIsSet=0
 picoRiscIsSet=0
 USEPICOW=0
-while getopts "whd2rc:t:p:" opt; do
+PICO_BOARD_OVERRIDE=
+while getopts "whd2rc:t:p:b:" opt; do
   case $opt in
     p)
 	  BUILDPROC=$OPTARG
@@ -104,7 +107,9 @@ while getopts "whd2rc:t:p:" opt; do
 	  usage
 	  exit 0
 	  ;;
-	w) USEPICOW=1 
+	w) USEPICOW=1
+	  ;;
+	b) PICO_BOARD_OVERRIDE=$OPTARG
 	  ;;
     \?)
       #echo "Invalid option: -$OPTARG" >&2
@@ -193,8 +198,11 @@ case $HWCONFIG in
 	5)
 		UF2="${APP}AdafruitMetroRP2350.uf2"
 		;;
+	6)
+		UF2="${APP}Earrings.uf2"
+		;;
 	*)
-		echo "Invalid value: $HWCONFIG specified for option -c, must be 1, 2, 3 or 4"
+		echo "Invalid value: $HWCONFIG specified for option -c, must be 1, 2, 3, 4, 5 or 6"
 		exit 1
 		;;
 esac
@@ -202,6 +210,11 @@ esac
 # add _w to PICO_BOARD if -w is set
 if [ $USEPICOW -eq 1 ] ; then
 	PICO_BOARD="${PICO_BOARD}_w"
+fi
+# Allow an explicit board override (e.g. a custom RP2354 board file in the
+# project's boards/ dir). Applied last so it wins over the pico/pico2 default.
+if [ -n "$PICO_BOARD_OVERRIDE" ] ; then
+	PICO_BOARD="$PICO_BOARD_OVERRIDE"
 fi
 # if [ "$PICO_PLATFORM" = "rp2350-arm-s" ] ; then
 # 	UF2="pico2_$UF2"
