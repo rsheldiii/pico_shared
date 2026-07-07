@@ -232,29 +232,41 @@ elseif ( HW_CONFIG EQUAL 5 )
    
 elseif ( HW_CONFIG EQUAL 6 )
     # --------------------------------------------------------------------
-	# RP2040/RP2350 Zero With PCB
+	# NES earrings board (RP2354A) -- ST7735 SPI screen variant.
+	#
+	# Mirrors the HW_CONFIG=6 "earrings" target from the sibling
+	# pico-infonesPlus fork. The board is an RP2350A die with 2MB stacked
+	# internal flash (built with -b earrings_rp2354), driving a 128x128
+	# ST7735 SPI LCD instead of DVI/HSTX. Single NES-style controller, no
+	# second pad, no Wii, no I2S audio, no PIO USB, no HSTX.
+	#
+	# The ST7735 pin mapping (D/C=0 CS=1 CLK=2 MOSI=3 RST=4) lives in the
+	# top-level CMakeLists.txt on the pico-screens target, NOT here. The SD
+	# card shares spi0 with the screen, but the earrings boot single-ROM
+	# from flash (BOOT_FROM_FLASH_ROM) so the SD card is normally absent and
+	# the screen owns spi0.
 	# --------------------------------------------------------------------
-	set(DVICONFIG "dviConfig_RP2XX0_TinyPCB" CACHE STRING
+	set(DVICONFIG "dviConfig_WaveShareRp2040" CACHE STRING
     "Select a default pin configuration from common_dvi_pin_configs.h")
-    set(LED_GPIO_PIN "-1" CACHE STRING "Select the GPIO pin for LED")  
-    set(SD_CS "5" CACHE STRING "Specify the Chip Select GPIO pin for the SD card")
-    set(SD_SCK "2" CACHE STRING "Specify de Clock GPIO pin for the SD card")
-    set(SD_MOSI "3" CACHE STRING "Select the Master Out Slave In GPIO pin for the SD card")
-    set(SD_MISO "4" CACHE STRING "Select the Master In Slave Out GPIO pin for the SD card")
+    set(LED_GPIO_PIN "25" CACHE STRING "Select the GPIO pin for LED")
+    set(SD_CS "21" CACHE STRING "Specify the Chip Select GPIO pin for the SD card")
+    set(SD_SCK "18" CACHE STRING "Specify de Clock GPIO pin for the SD card")
+    set(SD_MOSI "19" CACHE STRING "Select the Master Out Slave In GPIO pin for the SD card")
+    set(SD_MISO "20" CACHE STRING "Select the Master In Slave Out GPIO pin for the SD card")
     set(SD_SPI "spi0" CACHE STRING "Select the SPI bus for SD card")
-    set(NES_CLK "14" CACHE STRING "Select the Clock GPIO pin for NES controller")
-    set(NES_DATA "26" CACHE STRING "Select the Data GPIO pin for NES controller")
-    set(NES_LAT "15" CACHE STRING "Select the Latch GPIO pin for NES controller")
-    set(NES_PIO "pio1" CACHE STRING "Select the PIO for NES controller")
-    set(NES_CLK_1 "27" CACHE STRING "Select the Clock GPIO pin for second NES controller")
-	set(NES_DATA_1 "29" CACHE STRING "Select the Data GPIO pin for second NES controller")
-	set(NES_LAT_1 "28" CACHE STRING "Select the Latch GPIO pin for second NES controller")
+    set(NES_CLK "10" CACHE STRING "Select the Clock GPIO pin for NES controller")
+    set(NES_DATA "6" CACHE STRING "Select the Data GPIO pin for NES controller")
+    set(NES_LAT "9" CACHE STRING "Select the Latch GPIO pin for NES controller")
+    set(NES_PIO "pio0" CACHE STRING "Select the PIO for NES controller")
+    set(NES_CLK_1 "-1" CACHE STRING "Select the Clock GPIO pin for second NES controller")
+	set(NES_DATA_1 "-1" CACHE STRING "Select the Data GPIO pin for second NES controller")
+	set(NES_LAT_1 "-1" CACHE STRING "Select the Latch GPIO pin for second NES controller")
     set(NES_PIO_1 "pio1" CACHE STRING "Select the PIO for second NES controller")
     set(WII_SDA "-1" CACHE STRING "Select the SDA GPIO pin for Wii Classic controller")
     set(WII_SCL "-1" CACHE STRING "Select the SCL GPIO pin for Wii Classic controller")
-    set(WIIPAD_I2C "i2c0" CACHE STRING "Select the I2C bus for Wii Classic controller")
-	set(UART_ENABLED 1 CACHE STRING "Enable UART output") 
-    set(USE_I2S_AUDIO 0 CACHE STRING "Enable I2S audio output") 
+    set(WIIPAD_I2C "i2c1" CACHE STRING "Select the I2C bus for Wii Classic controller")
+	set(UART_ENABLED 0 CACHE STRING "Enable UART output")
+    set(USE_I2S_AUDIO 0 CACHE STRING "Enable I2S audio output")
     set(PICO_AUDIO_I2S_DATA_PIN -1 CACHE STRING "Select the GPIO pin for I2S data")
     set(PICO_AUDIO_I2S_CLOCK_PIN_BASE -1 CACHE STRING "Select the GPIO pin for I2S clock")
     set(PICO_AUDIO_I2S_PIO 1 CACHE STRING "Select the PIO for I2S audio output")

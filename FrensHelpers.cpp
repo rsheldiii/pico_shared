@@ -42,7 +42,12 @@
 #define DVIAUDIOFREQ 44100
 #endif
 #if !HSTX
+#ifdef SPI_SCREEN
+// Earrings: the ST7735 SPI backend is a generic ScreenOutput (spi_buffer::SPI_Buffer).
+std::unique_ptr<ScreenOutput> dvi_;
+#else
 std::unique_ptr<dvi::DVI> dvi_;
+#endif
 util::ExclusiveProc exclProc_;
 static volatile bool vsync = false;
 #endif
@@ -1041,6 +1046,28 @@ namespace Frens
     /// @return
     void __not_in_flash_func(core1_main)()
     {
+#ifdef SPI_SCREEN
+        // Earrings (ST7735): core1 drains validated line buffers and clocks
+        // them out over SPI via the SPI_Buffer IRQ handler. There is no DVI
+        // scanout and no 12bpp/16:7 conversion -- the pico-screens downsampler
+        // (160x144 -> 128x115) runs inside irqHandler()/I_handleScanline().
+        // Allow core0 to freeze this core for flash writes (cart-RAM save-to-flash).
+        // Uses the SIO-FIFO lockout, which preempts core1 even while it is blocked
+        // in queue_peek_blocking() below (the cooperative exclProc_ handoff cannot).
+        multicore_lockout_victim_init();
+        while (true)
+        {
+            dvi_->start();
+            while (!exclProc_.isExist())
+            {
+                dvi_->waitForValidLine(); // Wait until core 0 has provided a line
+                static_cast<spi_buffer::SPI_Buffer *>(dvi_.get())->irqHandler();
+            }
+            dvi_->stop();
+
+            exclProc_.processOrWaitIfExist();
+        }
+#else
         while (true)
         {
             dvi_->registerIRQThisCore();
@@ -1069,6 +1096,7 @@ namespace Frens
 
             exclProc_.processOrWaitIfExist();
         }
+#endif // SPI_SCREEN
     }
 
     static WORD *buffer;
@@ -1252,6 +1280,16 @@ namespace Frens
     void initDVandAudio(int marginTop, int marginBottom, size_t audioBufferSize)
     {
 #if !HSTX
+#ifdef SPI_SCREEN
+        // Earrings: ST7735 SPI LCD backend. SPI_Buffer's constructor brings up
+        // the panel (I_initScreen) and the line-buffer queues. Audio + margins
+        // are no-ops on this path: there is no HDMI audio island, and the
+        // pico-screens downsampler centers the 128x115 image on the 128x128 LCD.
+        dvi_ = std::make_unique<spi_buffer::SPI_Buffer>();
+        (void)audioBufferSize;
+        (void)marginTop;
+        (void)marginBottom;
+#else
         dvi_ = std::make_unique<dvi::DVI>(pio0, &DVICONFIG,
                                           dvi::getTiming640x480p60Hz());
 
@@ -1277,6 +1315,7 @@ namespace Frens
         // dvi_->setScanLine(true);
         // 空サンプル詰めとく
         dvi_->getAudioRingBuffer().advanceWritePointer(255);
+#endif // SPI_SCREEN
 #else
         hstx_init(settings.flags.useDVIModeForHDMI);
 #if 0
@@ -1366,7 +1405,7 @@ namespace Frens
                 flashrom(selectedRom, byteSwapped);
             }
         }
-#if !HSTX && FRAMEBUFFERISPOSSIBLE
+#if !HSTX && FRAMEBUFFERISPOSSIBLE && !defined(SPI_SCREEN)
         usingFramebuffer = useFrameBuffer;
         if (usingFramebuffer)
         {
@@ -1376,6 +1415,10 @@ namespace Frens
             memset(framebuffer, 0, SCREENWIDTH * SCREENHEIGHT * sizeof(WORD));
             marginTop = marginBottom = 0; // ignore margins when using framebuffer
         }
+#else
+        // Earrings/SPI: framebuffer mode is unsupported (no DVI scanout to feed
+        // from a full-frame buffer); always use the per-line SPI pump on core1.
+        (void)useFrameBuffer;
 #endif // DVI
         initDVandAudio(marginTop, marginBottom, audiobufferSize);
         // init USB driver
@@ -1399,7 +1442,7 @@ namespace Frens
         tusb_init();
 #endif
 #if !HSTX
-#if FRAMEBUFFERISPOSSIBLE
+#if FRAMEBUFFERISPOSSIBLE && !defined(SPI_SCREEN)
         if (usingFramebuffer)
         {
 

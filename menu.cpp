@@ -422,7 +422,16 @@ void RomSelect_DrawLine(int line, int selectedRow, int pixelsToSkip = 0)
 void drawline(int scanline, int selectedRow, int w = 0, int h = 0, uint16_t *imagebuffer = nullptr, int imagex = 0, int imagey = 0)
 {
 #if !HSTX
+#ifdef SPI_SCREEN
+    // Earrings: dvi_ is a generic ScreenOutput (ST7735). NOTE: this on-screen
+    // ROM menu is compiled but never reached on the earrings build (it boots
+    // single-ROM-from-flash, bypassing the menu in main.cpp). The SPI line
+    // buffer is only PICO_SCREENS_WIDTH wide, so the SCREENWIDTH-based writes
+    // below would overrun it -- safe only because the menu never runs here.
+    ScreenOutput::LineBuffer *b = nullptr;
+#else
     dvi::DVI::LineBuffer *b = nullptr;
+#endif
 #if FRAMEBUFFERISPOSSIBLE
     if (Frens::isFrameBufferUsed())
     {

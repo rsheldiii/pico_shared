@@ -19,8 +19,16 @@
 #include "crc32.h"
 #include "FlashParams.h"
 #if !HSTX
+#ifdef SPI_SCREEN
+// Earrings (HW_CONFIG=6): ST7735 SPI LCD path. dvi_ becomes a generic
+// ScreenOutput backed by spi_buffer::SPI_Buffer (pico-screens submodule),
+// replacing the DVI scanout while reusing the same core1 line-buffer pump.
+#include "spi/spi_buffer.h"
+#include "screen_output.h"
+#else
 #include "dvi/dvi.h"
 #include "dvi_configs.h"
+#endif
 #include "util/exclusive_proc.h"
 #else
 #include "hstx.h"
@@ -76,7 +84,11 @@ extern uintptr_t ROM_FILE_ADDR ; //0x10090000
 extern int maxRomSize;
 extern char ErrorMessage[];
 #if !HSTX
+#ifdef SPI_SCREEN
+extern std::unique_ptr<ScreenOutput> dvi_;
+#else
 extern std::unique_ptr<dvi::DVI> dvi_;
+#endif
 extern bool scaleMode8_7_;
 #endif
 extern char __flash_binary_start;  // defined in linker script
